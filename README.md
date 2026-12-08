@@ -1,3 +1,5 @@
+<img src="Resources/AppIcon.png" width="128" alt="UnifyAudio app icon">
+
 # UnifyAudio
 
 A macOS menu bar app that makes the volume and mute keys work when the output is
@@ -5,8 +7,11 @@ an aggregate or multi-output device, such as two Studio Displays combined in
 Audio MIDI Setup. It shows the real volume on screen in place of the blank
 system display.
 
-It sets the volume of each device inside the aggregate. It never captures or
-reroutes audio, so macOS does not show the purple audio-capture dot.
+It sets the volume of each device inside the aggregate. It never captures audio or
+passes it through itself, so macOS does not show the purple audio-capture dot.
+
+If you have two or more matching displays or USB speakers, it can also set up the
+Multi-Output Device for you.
 
 ## Install
 
@@ -25,7 +30,24 @@ Needs macOS 26 or later.
    volume keys.
 
 UnifyAudio checks for updates automatically and marks its menu bar icon with a blue
-dot when there is one.
+dot when there is one. You can turn this off in Settings, or check yourself with
+Check for Updates in the menu. Builds from source don't update themselves.
+
+### Playing through several displays
+
+When UnifyAudio finds two or more matching devices, such as two Studio Displays, and
+no Multi-Output Device for them, it offers to create one and make it the sound output.
+It asks once for each set of devices; after that, the offer stays in Settings. If you
+already have a Multi-Output Device that isn't in use, Settings offers to switch to it.
+
+This works with wired devices whose volume macOS can set. Wireless speakers would play
+out of step, so combine those yourself in Audio MIDI Setup if you want to.
+
+### Menu bar icon
+
+In Settings, choose between the UnifyAudio icon and the macOS sound icon, which also
+shows the volume level. You can also hide the icon. To get back to Settings, open
+UnifyAudio again while it's running. A hidden icon returns while an update is waiting.
 
 ### Build from source
 
@@ -51,7 +73,7 @@ it should carry over when you rebuild.
 - When the output has its own volume control, the keys and the system display
   work as usual and UnifyAudio stays out of the way.
 - Each key press moves the volume by 1%, 2%, 5% (the default) or 8%. Choose under
-  Volume Key Step in the menu.
+  Volume Key Step in the menu or in Settings.
 - Option plus a volume key still opens Sound settings.
 - A display that is unplugged and reconnected gets the last level back.
 - The volume sound plays if "Play feedback when volume is changed" is on in Sound
@@ -76,8 +98,8 @@ tccutil reset Accessibility org.zen-labs.UnifyAudio
 
 ## Release
 
-GitHub Actions builds, signs, notarizes and publishes every version tag. Set it up
-once:
+GitHub Actions builds, signs, notarizes and publishes every new version that reaches
+`main`. Set it up once:
 
 1. Run `Scripts/make-update-key.sh` and commit the change to `Resources/Info.plist`.
    Back up the private key as the script explains. Without it you may not be able
@@ -90,20 +112,20 @@ once:
 For each release:
 
 1. On `dev`, raise both version numbers in `Resources/Info.plist`.
-2. Merge `dev` into `main`.
-3. Tag `main` with the version:
-   ```sh
-   git switch main && git pull
-   git tag v1.0 && git push origin v1.0
-   ```
+2. In [CHANGELOG.md](CHANGELOG.md), rename "Unreleased" to the version and date, such
+   as `## 1.1 - 2026-12-08`.
+3. Merge `dev` into `main`. **This publishes the release.**
 
 The [release workflow](.github/workflows/release.yml) then runs the tests, publishes
-the DMG as a GitHub release, and commits `Casks/unifyaudio.rb` (Homebrew) and
+the DMG as a GitHub release with those notes, tags it, and commits `Casks/unifyaudio.rb` (Homebrew) and
 `appcast.xml` (automatic updates) to `main`. Last, it installs the app with Homebrew
 to check the result.
 
-If a run fails because of a secret or an outage, re-run it from the Actions tab. If
-the code needs a fix, get it onto `main`, then delete the tag and push it again.
+Merging to `main` without a new version doesn't release anything.
+
+If a run fails because of a secret or an outage, choose "Re-run failed jobs" in the
+Actions tab. If it fails before the release is published and the code needs a fix, get
+the fix onto `main`, which starts a new run.
 
 If you protect `main`, the workflow still has to be able to push to it.
 
@@ -112,7 +134,7 @@ redraw the app icon, edit and run `swift Scripts/make-icon.swift`.
 
 ## Uninstall
 
-Turn off Launch at Login in the menu and quit the app. If you used Homebrew, run
+Turn off Launch at Login in Settings and quit the app. If you used Homebrew, run
 `brew uninstall --zap --cask unifyaudio`. Otherwise:
 
 ```sh
@@ -123,6 +145,8 @@ security delete-identity -c "UnifyAudio Dev"
 ```
 
 The last command only applies if you built from source.
+
+A Multi-Output Device that UnifyAudio created stays. Remove it in Audio MIDI Setup.
 
 ## Contributing
 

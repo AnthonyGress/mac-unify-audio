@@ -1,4 +1,4 @@
-// Draws the app icon and writes Resources/AppIcon.icns.
+// Draws the app icon and writes Resources/AppIcon.icns, and AppIcon.png for the README.
 // Run from the repository root: swift Scripts/make-icon.swift
 import AppKit
 
@@ -79,6 +79,7 @@ for points in [16, 32, 128, 256, 512] {
     try png(size: points).write(to: iconset.appendingPathComponent("icon_\(points)x\(points).png"))
     try png(size: points * 2).write(to: iconset.appendingPathComponent("icon_\(points)x\(points)@2x.png"))
 }
+try png(size: 256).write(to: URL(fileURLWithPath: "Resources/AppIcon.png"))
 let iconutil = try Process.run(
     URL(fileURLWithPath: "/usr/bin/iconutil"),
     arguments: ["-c", "icns", iconset.path, "-o", "Resources/AppIcon.icns"])

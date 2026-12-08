@@ -1,16 +1,17 @@
 import AppKit
 import SwiftUI
+import UnifyAudioCore
 
 /// The window shown after installing, and whenever the permission is missing.
 @MainActor
 final class WelcomeWindow: NSObject, NSWindowDelegate {
     private let settings: Settings
-    private let model: WelcomeModel
+    private let model: SettingsModel
     private var window: NSWindow?
 
-    init(settings: Settings, updater: Updater) {
+    init(settings: Settings, model: SettingsModel) {
         self.settings = settings
-        model = WelcomeModel(settings: settings, updater: updater)
+        self.model = model
     }
 
     func show() {
@@ -24,12 +25,14 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
             window.isMovableByWindowBackground = true
             window.isReleasedWhenClosed = false
             window.delegate = self
-            window.center()
+            window.centerAtFittingSize()
             self.window = window
         }
         model.refresh()
         bringToFront()
     }
+
+    var isVisible: Bool { window?.isVisible == true }
 
     func update(permissionGranted: Bool) {
         guard model.permissionGranted != permissionGranted else { return }
@@ -40,6 +43,8 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         if model.permissionGranted { settings.welcomed = true }
+        // Closing the window also answers the question about the output.
+        if let suggestion = model.outputSuggestion { settings.setOffered(suggestion) }
     }
 
     private func bringToFront() {
@@ -49,47 +54,8 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
     }
 }
 
-@MainActor @Observable
-final class WelcomeModel {
-    var permissionGranted = Permission.isGranted
-    var loginError: String?
-    private(set) var launchAtLogin = false
-    private(set) var autoUpdate = false
-
-    @ObservationIgnored private let settings: Settings
-    @ObservationIgnored private let updater: Updater
-
-    init(settings: Settings, updater: Updater) {
-        self.settings = settings
-        self.updater = updater
-    }
-
-    var canUpdate: Bool { updater.isAvailable }
-
-    func refresh() {
-        permissionGranted = Permission.isGranted
-        launchAtLogin = settings.launchAtLogin
-        autoUpdate = updater.checksAutomatically
-    }
-
-    func setLaunchAtLogin(_ on: Bool) {
-        do {
-            try settings.setLaunchAtLogin(on)
-            loginError = nil
-        } catch {
-            loginError = error.localizedDescription
-        }
-        refresh()
-    }
-
-    func setAutoUpdate(_ on: Bool) {
-        updater.checksAutomatically = on
-        refresh()
-    }
-}
-
 struct WelcomeView: View {
-    var model: WelcomeModel
+    var model: SettingsModel
     var close: () -> Void
 
     var body: some View {
@@ -107,6 +73,7 @@ struct WelcomeView: View {
             }
 
             permission
+            if let suggestion = model.outputSuggestion { output(suggestion) }
 
             VStack(alignment: .leading, spacing: 8) {
                 // Passing the methods directly crashes the Swift 6.3 compiler.
@@ -167,9 +134,36 @@ struct WelcomeView: View {
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
     }
 
+    private func output(_ suggestion: OutputSuggestion) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "hifispeaker.2.fill")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(suggestion.title).font(.headline)
+                    Text(suggestion.explanation)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if model.outputFailed { OutputFailedText() }
+            Button { model.useSuggestedOutput() } label: {
+                Text(suggestion.actionTitle).frame(maxWidth: .infinity)
+            }
+            .controlSize(.large)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+    }
+
     private var explanation: String {
         model.permissionGranted
-            ? "Find UnifyAudio in the menu bar to change the volume and settings."
+            ? (model.showMenuBarIcon
+                ? "Find UnifyAudio in the menu bar to change the volume and settings."
+                : "The menu bar icon is hidden. Open UnifyAudio again to change its settings.")
             : "Turn on UnifyAudio under \(Permission.name). It only uses the volume and mute keys, "
                 + "and never records audio."
     }

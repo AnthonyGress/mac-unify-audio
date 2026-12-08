@@ -4,11 +4,11 @@ import UnifyAudioCore
 /// The menu bar icon and its menu.
 @MainActor
 final class StatusMenu: NSObject, NSMenuDelegate {
-    private let settings: Settings
+    private let model: SettingsModel
     private let controller: VolumeController
-    private let updater: Updater
-    private let onEnabledChange: () -> Void
     private let onGrantPermission: () -> Void
+    private let onOpenSettings: () -> Void
+    private var status: OutputStatus?
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
@@ -19,30 +19,28 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let slider = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let muteItem = NSMenuItem(title: "Mute", action: #selector(toggleMute), keyEquivalent: "")
     private let enabledItem = NSMenuItem(title: "Control Volume Keys", action: #selector(toggleEnabled), keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private let updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-    private let autoUpdateItem = NSMenuItem(
-        title: "Check for Updates Automatically", action: #selector(toggleAutoUpdate), keyEquivalent: "")
+    private let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
     private let updateBadge = NSView(frame: NSRect(x: 0, y: 0, width: 6, height: 6))
     private var stepItems: [NSMenuItem] = []
 
     init(
-        settings: Settings, controller: VolumeController, updater: Updater,
-        onEnabledChange: @escaping () -> Void, onGrantPermission: @escaping () -> Void
+        model: SettingsModel, controller: VolumeController,
+        onGrantPermission: @escaping () -> Void, onOpenSettings: @escaping () -> Void
     ) {
-        self.settings = settings
+        self.model = model
         self.controller = controller
-        self.updater = updater
-        self.onEnabledChange = onEnabledChange
         self.onGrantPermission = onGrantPermission
+        self.onOpenSettings = onOpenSettings
         super.init()
         buildMenu()
         statusItem.menu = menu
         addUpdateBadge()
-        updater.onAvailableVersionChange = { [weak self] version in self?.showAvailableUpdate(version) }
+        updateIcon()
     }
 
     func update(_ status: OutputStatus) {
+        self.status = status
         switch status.mode {
         case .controlling(let count):
             statusLine.title = "\(status.deviceName) (\(count) \(count == 1 ? "device" : "devices"))"
@@ -57,24 +55,31 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         muteItem.state = status.state.muted ? .on : .off
         // Don't move the knob while it is being dragged.
         if NSEvent.pressedMouseButtons & 1 == 0 { slider.floatValue = status.state.level }
+        updateIcon()
+    }
 
-        let symbol = controlling ? status.state.symbolName : "speaker.wave.2.fill"
-        let description = controlling
-            ? "UnifyAudio, \(status.state.muted ? "muted" : "\(status.state.percent)%")" : "UnifyAudio, inactive"
-        statusItem.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)
-        statusItem.button?.appearsDisabled = !controlling
+    /// Applies the settings and shows whether an update is waiting.
+    func updateIcon() {
+        let state = status.flatMap { $0.isControlling ? $0.state : nil }
+        let image = model.menuBarIcon.image(for: state)
+        image?.accessibilityDescription =
+            state.map { "UnifyAudio, \($0.muted ? "muted" : "\($0.percent)%")" } ?? "UnifyAudio, inactive"
+        statusItem.button?.image = image
+        statusItem.button?.appearsDisabled = state == nil
+        updateBadge.isHidden = model.availableVersion == nil
+        updateItem.title = model.updateTitle
+        // Setting this makes macOS lay out the menu bar again, so only do it when needed.
+        if statusItem.isVisible != model.isMenuBarIconVisible { statusItem.isVisible = model.isMenuBarIconVisible }
     }
 
     func updateControls(permissionGranted: Bool, keysActive: Bool) {
-        enabledItem.state = settings.enabled ? .on : .off
-        permissionItem.isHidden = permissionGranted || !settings.enabled
-        keysLine.isHidden = !settings.enabled || !permissionGranted || keysActive
+        enabledItem.state = model.enabled ? .on : .off
+        permissionItem.isHidden = permissionGranted || !model.enabled
+        keysLine.isHidden = !model.enabled || !permissionGranted || keysActive
     }
 
     func menuWillOpen(_ menu: NSMenu) {
-        loginItem.state = settings.launchAtLogin ? .on : .off
-        autoUpdateItem.state = updater.checksAutomatically ? .on : .off
-        for item in stepItems { item.state = item.tag == settings.stepSize.rawValue ? .on : .off }
+        for item in stepItems { item.state = item.tag == model.stepSize.rawValue ? .on : .off }
     }
 
     private func buildMenu() {
@@ -108,16 +113,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let stepItem = NSMenuItem(title: "Volume Key Step", action: nil, keyEquivalent: "")
         stepItem.submenu = stepMenu
 
-        for item in [permissionItem, muteItem, enabledItem, loginItem, updateItem, autoUpdateItem] {
+        for item in [permissionItem, muteItem, enabledItem, updateItem, settingsItem] {
             item.target = self
         }
-        updateItem.isHidden = !updater.isAvailable
-        autoUpdateItem.isHidden = !updater.isAvailable
+        updateItem.isHidden = !model.canUpdate
         let quit = NSMenuItem(
             title: "Quit UnifyAudio", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         menu.items = [
             statusLine, keysLine, permissionItem, sliderItem, muteItem, .separator(),
-            enabledItem, stepItem, loginItem, autoUpdateItem, .separator(), updateItem, quit,
+            enabledItem, stepItem, .separator(), updateItem, settingsItem, quit,
         ]
     }
 
@@ -125,13 +129,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func toggleMute() { controller.toggleMute() }
 
     @objc private func chooseStep(_ sender: NSMenuItem) {
-        if let step = StepSize(rawValue: sender.tag) { settings.stepSize = step }
+        if let step = StepSize(rawValue: sender.tag) { model.setStepSize(step) }
     }
 
-    @objc private func toggleEnabled() {
-        settings.enabled.toggle()
-        onEnabledChange()
-    }
+    @objc private func toggleEnabled() { model.setEnabled(!model.enabled) }
 
     /// A small dot on the menu bar icon while an update is waiting.
     private func addUpdateBadge() {
@@ -150,24 +151,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         ])
     }
 
-    private func showAvailableUpdate(_ version: String?) {
-        updateBadge.isHidden = version == nil
-        updateItem.title = version.map { "Update to \($0)…" } ?? "Check for Updates…"
-    }
-
-    @objc private func checkForUpdates() { updater.checkForUpdates() }
-    @objc private func toggleAutoUpdate() { updater.checksAutomatically.toggle() }
+    @objc private func checkForUpdates() { model.checkForUpdates() }
+    @objc private func openSettings() { onOpenSettings() }
     @objc private func grantPermission() { onGrantPermission() }
-
-    @objc private func toggleLogin() {
-        do {
-            try settings.setLaunchAtLogin(!settings.launchAtLogin)
-        } catch {
-            NSApp.activate()
-            let alert = NSAlert()
-            alert.messageText = "Couldn't change Launch at Login"
-            alert.informativeText = error.localizedDescription
-            alert.runModal()
-        }
-    }
 }

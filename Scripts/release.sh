@@ -3,7 +3,7 @@
 # Developer ID Application certificate, notarized by Apple and stapled. Then
 # updates appcast.xml (automatic updates) and Casks/unifyaudio.rb (Homebrew).
 #
-# GitHub Actions runs this for every version tag (.github/workflows/release.yml).
+# GitHub Actions runs this for every new version on main (.github/workflows/release.yml).
 # To run it on your own Mac, set up once:
 #   xcrun notarytool store-credentials UnifyAudio
 #   Scripts/make-update-key.sh
@@ -43,6 +43,7 @@ update_signature() {
 VERSION="$(info CFBundleShortVersionString)"
 BUILD_NUMBER="$(info CFBundleVersion)"
 MIN_SYSTEM="$(info LSMinimumSystemVersion)"
+NOTES="$(Scripts/changelog.sh "$VERSION")"
 
 if [[ "${1:-}" == "--dry-run" ]]; then
     DRY_RUN=1
@@ -120,6 +121,7 @@ cat > "$FEEDS/appcast.xml" <<XML
             <sparkle:version>$BUILD_NUMBER</sparkle:version>
             <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>$MIN_SYSTEM</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[$NOTES]]></description>
             <sparkle:fullReleaseNotesLink>$REPO/releases</sparkle:fullReleaseNotesLink>
             <enclosure url="$REPO/releases/download/v$VERSION/UnifyAudio-$VERSION.dmg" length="$(stat -f %z "$DMG")" type="application/octet-stream" sparkle:edSignature="$SIGNATURE"/>
         </item>
@@ -166,6 +168,6 @@ cat <<DONE
 
 Ready: $DMG
 GitHub Actions does the rest by itself. If you ran this on your own Mac, publish it, then push the feeds so that updates and Homebrew find it:
-  gh release create v$VERSION $DMG --target main --generate-notes
+  Scripts/changelog.sh $VERSION | gh release create v$VERSION $DMG --target main --title "UnifyAudio $VERSION" --notes-file -
   git add appcast.xml Casks && git commit -m "Release $VERSION" && git push origin main
 DONE
