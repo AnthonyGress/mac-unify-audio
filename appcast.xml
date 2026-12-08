@@ -4,13 +4,27 @@
     <channel>
         <title>UnifyAudio</title>
         <item>
-            <title>1.0</title>
-            <pubDate>Tue, 08 Dec 2026 08:20:26 +0000</pubDate>
-            <sparkle:version>1</sparkle:version>
-            <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+            <title>1.1</title>
+            <pubDate>Tue, 08 Dec 2026 20:19:11 +0000</pubDate>
+            <sparkle:version>2</sparkle:version>
+            <sparkle:shortVersionString>1.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[### Added
+
+- UnifyAudio offers to create a Multi-Output Device when it finds two or more matching displays or USB speakers, and to switch to one you already have.
+- A Settings window. Open it from the menu, or by opening UnifyAudio again while it's running.
+- Choose between the UnifyAudio icon and the macOS sound icon in the menu bar, or hide the icon.
+
+### Changed
+
+- The menu bar shows the UnifyAudio icon by default.
+- Launch at Login and automatic update checks moved from the menu to Settings.
+
+### Fixed
+
+- The welcome window opens in the center of the screen.]]></description>
             <sparkle:fullReleaseNotesLink>https://github.com/AnthonyGress/mac-unify-audio/releases</sparkle:fullReleaseNotesLink>
-            <enclosure url="https://github.com/AnthonyGress/mac-unify-audio/releases/download/v1.0/UnifyAudio-1.0.dmg" length="1898551" type="application/octet-stream" sparkle:edSignature="3g7WNXV2DvIjHt1AYEw9pPipDnOJKWUGvlFIXwoXbJ4DpjfCZb02cY1+AaXAeEF5g1JWTksszOhZ6440yE0+CQ=="/>
+            <enclosure url="https://github.com/AnthonyGress/mac-unify-audio/releases/download/v1.1/UnifyAudio-1.1.dmg" length="2062057" type="application/octet-stream" sparkle:edSignature="DvIDIE3ezTq8nlskwo1CDBd0JZsMQ2SBtVFzyOgGzqhdpEkKzMshFkjn1xCU5UJZPT43bfrsI/5u1s8+ON/MCg=="/>
         </item>
     </channel>
 </rss>

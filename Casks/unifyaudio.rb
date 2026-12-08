@@ -1,7 +1,7 @@
 # Written by Scripts/release.sh.
 cask "unifyaudio" do
-  version "1.0"
-  sha256 "e806a51be8a8893e5db3a13a974c0084ffa84e9a73c1cb04d55fbc97f8f87011"
+  version "1.1"
+  sha256 "2715280ad78c15b235525ea9a21e4b5ec885ee7d35f15e92cfde89e3f65909a4"
 
   url "https://github.com/AnthonyGress/mac-unify-audio/releases/download/v#{version}/UnifyAudio-#{version}.dmg"
   name "UnifyAudio"
