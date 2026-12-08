@@ -1,0 +1,31 @@
+name: Test
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported macOS, and the image that builds releases.
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Fetching Sparkle as part of `swift test` can break the test macros.
+      - name: Fetch dependencies
+        run: swift package resolve
+      - name: Run tests
+        run: swift test
+      - name: Build and package without signing
+        run: Scripts/release.sh --dry-run

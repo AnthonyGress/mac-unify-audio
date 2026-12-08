@@ -1,0 +1,31 @@
+# Build output
+.build/
+build/
+.swiftpm/
+DerivedData/
+*.dmg
+
+# Xcode
+*.xcodeproj
+xcuserdata/
+
+# Signing keys and credentials
+*.p12
+*.p8
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+*.provisionprofile
+.env
+.env.*
+!.env.example
+
+# Local tools
+.claude/
+AGENTS.md
+CLAUDE.md
+.vscode/
+.idea/
+
+.DS_Store
