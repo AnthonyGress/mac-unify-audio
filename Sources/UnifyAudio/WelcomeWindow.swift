@@ -109,14 +109,17 @@ struct WelcomeView: View {
             permission
 
             VStack(alignment: .leading, spacing: 8) {
-                Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
+                // Passing the methods directly crashes the Swift 6.3 compiler.
+                Toggle(
+                    "Launch at login",
+                    isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                 if let error = model.loginError {
                     Text(error).font(.caption).foregroundStyle(.red)
                 }
                 if model.canUpdate {
                     Toggle(
                         "Check for updates automatically",
-                        isOn: Binding(get: { model.autoUpdate }, set: model.setAutoUpdate))
+                        isOn: Binding(get: { model.autoUpdate }, set: { model.setAutoUpdate($0) }))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
