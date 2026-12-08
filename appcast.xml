@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by Scripts/release.sh. -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+    <channel>
+        <title>UnifyAudio</title>
+        <item>
+            <title>1.0</title>
+            <pubDate>Tue, 08 Dec 2026 08:20:26 +0000</pubDate>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <sparkle:fullReleaseNotesLink>https://github.com/AnthonyGress/mac-unify-audio/releases</sparkle:fullReleaseNotesLink>
+            <enclosure url="https://github.com/AnthonyGress/mac-unify-audio/releases/download/v1.0/UnifyAudio-1.0.dmg" length="1898551" type="application/octet-stream" sparkle:edSignature="3g7WNXV2DvIjHt1AYEw9pPipDnOJKWUGvlFIXwoXbJ4DpjfCZb02cY1+AaXAeEF5g1JWTksszOhZ6440yE0+CQ=="/>
+        </item>
+    </channel>
+</rss>
