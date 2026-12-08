@@ -19,7 +19,9 @@ privately, as described in [SECURITY.md](SECURITY.md).
    git switch dev
    git switch -c fix/short-description
    ```
-2. Make your change. Add tests for logic that doesn't need audio hardware.
+2. Make your change. Add tests for logic that doesn't need audio hardware. If users
+   will notice the change, add a line under `## Unreleased` at the top of
+   [CHANGELOG.md](CHANGELOG.md).
 3. Run the tests, then install the app and try it:
    ```sh
    swift package resolve

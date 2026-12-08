@@ -3,8 +3,8 @@ import CoreAudio
 import Foundation
 
 // The app must never cause the purple audio-capture indicator. Everything in this
-// module only gets, sets and observes device properties: no audio taps, no input
-// streams, no IO procs.
+// module only gets, sets and observes device properties, and creates Multi-Output
+// Devices: no audio taps, no input streams, no IO procs.
 
 /// An address of a CoreAudio property, with output-scope helpers.
 extension AudioObjectPropertyAddress {
@@ -52,12 +52,18 @@ struct AudioObject: Equatable {
         } == noErr
     }
 
-    func string(_ selector: AudioObjectPropertySelector) -> String? {
+    func string(_ selector: AudioObjectPropertySelector) -> String? { cfValue(selector) as? String }
+
+    func dictionary(_ selector: AudioObjectPropertySelector) -> [String: Any]? {
+        cfValue(selector) as? [String: Any]
+    }
+
+    private func cfValue(_ selector: AudioObjectPropertySelector) -> CFTypeRef? {
         var address = AudioObjectPropertyAddress.global(selector)
-        var value: Unmanaged<CFString>?
-        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        var value: Unmanaged<CFTypeRef>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFTypeRef>?>.size)
         guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr else { return nil }
-        return value?.takeRetainedValue() as String?
+        return value?.takeRetainedValue()
     }
 
     func objects(_ selector: AudioObjectPropertySelector) -> [AudioObject] {

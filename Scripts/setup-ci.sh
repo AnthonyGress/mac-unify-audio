@@ -67,4 +67,4 @@ printf %s "$APPLE_ID" | gh secret set APPLE_ID
 printf %s "$APP_PASSWORD" | gh secret set APPLE_APP_PASSWORD
 printf %s "$TEAM_ID" | gh secret set APPLE_TEAM_ID
 gh secret set SPARKLE_PRIVATE_KEY < "$WORK/update-key"
-echo "Done. Push a version tag to release."
+echo "Done. Merge a new version into main to release it (see README.md)."

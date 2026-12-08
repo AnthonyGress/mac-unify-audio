@@ -1,10 +1,11 @@
-# Publishes a release when a version tag such as v1.0 is pushed: the GitHub release,
-# the Homebrew cask and the update feed. Scripts/setup-ci.sh uploads the secrets.
+# Publishes a release when main gets a new version in Resources/Info.plist: the GitHub
+# release and its tag, the Homebrew cask and the update feed. The notes come from
+# CHANGELOG.md. Scripts/setup-ci.sh uploads the secrets.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,30 +15,43 @@ concurrency:
 
 jobs:
   check:
+    # Not in forks.
+    if: github.repository == 'AnthonyGress/mac-unify-audio'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      # Empty when this version has already been released.
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Check that this tag can be released
+      - name: Check for a new version
+        id: version
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
-          [[ "$PRIVATE" == false ]] || fail "Make the repository public first. Nobody else can download releases from a private one."
           version="$(python3 -c 'import plistlib; print(plistlib.load(open("Resources/Info.plist", "rb"))["CFBundleShortVersionString"])')"
-          [[ "$GITHUB_REF_NAME" == "v$version" ]] || fail "The tag is $GITHUB_REF_NAME, but Info.plist says $version."
-          git merge-base --is-ancestor HEAD origin/main || fail "Release from main: this commit isn't on it."
+          if git rev-parse --quiet --verify "refs/tags/v$version" >/dev/null; then
+            echo "::notice::$version is already released. Nothing to do."
+            exit 0
+          fi
+          [[ "$PRIVATE" == false ]] || fail "Make the repository public first. Nobody else can download releases from a private one."
+          Scripts/changelog.sh "$version" || fail "Add notes for $version to CHANGELOG.md."
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
   test:
     needs: check
+    if: needs.check.outputs.tag
     uses: ./.github/workflows/test.yml
 
   release:
-    needs: test
+    needs: [check, test]
     runs-on: xcode-27
     timeout-minutes: 60
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
     permissions:
       contents: write
     steps:
@@ -79,11 +93,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          dmg="build/UnifyAudio-${GITHUB_REF_NAME#v}.dmg"
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$dmg" --clobber
+          version="${TAG#v}"
+          dmg="build/UnifyAudio-$version.dmg"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$dmg" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$dmg" --verify-tag --generate-notes
+            # This also creates the tag.
+            Scripts/changelog.sh "$version" |
+              gh release create "$TAG" "$dmg" --target "$GITHUB_SHA" --title "UnifyAudio $version" --notes-file -
           fi
 
       # Only now, so that these files never point to a missing download.
@@ -96,7 +113,7 @@ jobs:
           git add appcast.xml Casks
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Publish $GITHUB_REF_NAME to Homebrew and the update feed"
+          git commit -m "Publish $TAG to Homebrew and the update feed"
           git push origin main
 
       - name: Delete the keychain
@@ -105,19 +122,24 @@ jobs:
 
   # Installs the release the way users do.
   homebrew:
-    needs: release
+    needs: [check, release]
     runs-on: macos-26
     timeout-minutes: 15
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
     steps:
       - name: Install with Homebrew
         run: |
           brew tap anthonygress/unifyaudio "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           brew install --cask anthonygress/unifyaudio/unifyaudio
       - name: Check the installed app
+        timeout-minutes: 3
         run: |
           app=/Applications/UnifyAudio.app
           spctl --assess --type execute --verbose "$app"
-          [[ "v$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" == "$GITHUB_REF_NAME" ]]
+          [[ "v$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" == "$TAG" ]]
+          # Nobody is there to confirm opening a downloaded app.
+          xattr -dr com.apple.quarantine "$app"
           open "$app"
           sleep 5
           pgrep -x UnifyAudio
