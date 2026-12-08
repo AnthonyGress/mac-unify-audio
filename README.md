@@ -13,6 +13,10 @@ passes it through itself, so macOS does not show the purple audio-capture dot.
 If you have two or more matching displays or USB speakers, it can also set up the
 Multi-Output Device for you.
 
+<img src="docs/volume-display.png" width="708" alt="The volume display in light and dark mode, showing Dual Studio Display Speakers at 65%">
+
+<img src="docs/welcome.png" width="340" alt="The welcome window, which asks for permission to use the volume keys and offers to play through both Studio Displays"> <img src="docs/settings.png" width="340" alt="The Settings window, with options for the volume keys, menu bar icon and updates">
+
 ## Install
 
 Needs macOS 26 or later.
