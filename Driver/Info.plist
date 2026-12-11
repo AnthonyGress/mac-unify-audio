@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>UnifyAudioEverywhere</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.zen-labs.UnifyAudio.Everywhere</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>UnifyAudio Everywhere</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1</string>
+	<key>CFBundleSupportedPlatforms</key>
+	<array>
+		<string>MacOSX</string>
+	</array>
+	<!-- Raise this with every change to the driver. The app then offers the update. -->
+	<key>CFBundleVersion</key>
+	<string>3</string>
+	<key>CFPlugInFactories</key>
+	<dict>
+		<key>3F6E2A0C-5D0B-4E0A-9E53-7C1B6A2D84F1</key>
+		<string>UnifyAudioEverywhereFactory</string>
+	</dict>
+	<key>CFPlugInTypes</key>
+	<dict>
+		<key>443ABAB8-E7B3-491A-B985-BEB9187030DB</key>
+		<array>
+			<string>3F6E2A0C-5D0B-4E0A-9E53-7C1B6A2D84F1</string>
+		</array>
+	</dict>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 Anthony Gress. Licensed under AGPL-3.0.</string>
+</dict>
+</plist>

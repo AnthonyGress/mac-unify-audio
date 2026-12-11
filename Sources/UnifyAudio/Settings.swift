@@ -1,9 +1,10 @@
 import Foundation
 import ServiceManagement
 import UnifyAudioCore
+import UnifyAudioEverywhere
 
 @MainActor
-final class Settings {
+final class Settings: EverywhereStore {
     private let defaults = UserDefaults.standard
 
     init() {
@@ -30,6 +31,22 @@ final class Settings {
     var showMenuBarIcon: Bool {
         get { defaults.bool(forKey: "showMenuBarIcon") }
         set { defaults.set(newValue, forKey: "showMenuBarIcon") }
+    }
+
+    /// Whether the user added the Everywhere output.
+    var everywhereEnabled: Bool {
+        get { defaults.bool(forKey: "everywhereEnabled") }
+        set { defaults.set(newValue, forKey: "everywhereEnabled") }
+    }
+
+    var everywherePreviousOutput: String? {
+        get { defaults.string(forKey: "everywherePreviousOutput") }
+        set { defaults.set(newValue, forKey: "everywherePreviousOutput") }
+    }
+
+    var everywhereLocalOutput: String? {
+        get { defaults.string(forKey: "everywhereLocalOutput") }
+        set { defaults.set(newValue, forKey: "everywhereLocalOutput") }
     }
 
     /// Whether the user has already been asked about combining these devices.

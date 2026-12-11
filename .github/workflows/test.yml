@@ -22,6 +22,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - name: Check that nothing captures audio
+        run: Scripts/check-no-capture.sh
       # Fetching Sparkle as part of `swift test` can break the test macros.
       - name: Fetch dependencies
         run: swift package resolve

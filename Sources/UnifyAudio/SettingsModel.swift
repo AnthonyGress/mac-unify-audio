@@ -1,5 +1,6 @@
 import Foundation
 import UnifyAudioCore
+import UnifyAudioEverywhere
 
 /// The settings as the menu and the windows show and change them.
 @MainActor @Observable
@@ -17,17 +18,29 @@ final class SettingsModel {
     private(set) var showMenuBarIcon = true
     private(set) var launchAtLogin = false
     private(set) var autoUpdate = false
+    private(set) var everywhereEnabled = false
+    private(set) var everywhere = EverywhereController.Status()
+    private(set) var everywhereError: String?
+    /// Whether the password prompt is open.
+    private(set) var isChangingEverywhere = false
 
     /// Called after a setting or the available update changes.
     @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored var onUseOutput: ((OutputSuggestion) -> Void)?
     @ObservationIgnored private let settings: Settings
     @ObservationIgnored private let updater: Updater
+    @ObservationIgnored private let controller: EverywhereController
 
-    init(settings: Settings, updater: Updater) {
+    init(settings: Settings, updater: Updater, everywhere controller: EverywhereController) {
         self.settings = settings
         self.updater = updater
+        self.controller = controller
         refresh()
+        controller.onChange = { [weak self] in
+            guard let self else { return }
+            everywhere = controller.status
+            onChange?()
+        }
         updater.onAvailableVersionChange = { [weak self] version in
             self?.availableVersion = version
             self?.onChange?()
@@ -50,6 +63,7 @@ final class SettingsModel {
         showMenuBarIcon = settings.showMenuBarIcon
         launchAtLogin = settings.launchAtLogin
         autoUpdate = updater.checksAutomatically
+        everywhereEnabled = settings.everywhereEnabled
     }
 
     func setEnabled(_ on: Bool) { change { settings.enabled = on } }
@@ -65,6 +79,43 @@ final class SettingsModel {
     }
 
     func finishedUsingOutput(_ succeeded: Bool) { outputFailed = !succeeded }
+
+    // MARK: - Everywhere
+
+    var canUseEverywhere: Bool { controller.isSupported }
+
+    func useEverywhere() { if !everywhere.isOutput && everywhere.problem == nil { controller.use() } }
+    func toggleEverywhere() { everywhere.isOutput ? controller.restoreOutput() : controller.use() }
+    func setLocalOutput(_ uid: String?) { controller.setLocalOutput(uid) }
+    func reinstallEverywhere() { changeEverywhere { [controller] in _ = try controller.install() } }
+
+    /// Changes nothing if the user cancels the password prompt.
+    func setEverywhereEnabled(_ on: Bool) {
+        changeEverywhere { [controller, settings] in
+            guard try on ? controller.install() : controller.remove() else { return }
+            settings.everywhereEnabled = on
+            if on { controller.start() }
+        }
+    }
+
+    private func changeEverywhere(_ body: @escaping () throws -> Void) {
+        guard !isChangingEverywhere else { return }
+        isChangingEverywhere = true
+        // The prompt holds up the main thread, so let the window show the change first.
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                self.change {
+                    do {
+                        try body()
+                        self.everywhereError = nil
+                    } catch {
+                        self.everywhereError = error.localizedDescription
+                    }
+                    self.isChangingEverywhere = false
+                }
+            }
+        }
+    }
 
     func setLaunchAtLogin(_ on: Bool) {
         change {

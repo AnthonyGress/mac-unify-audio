@@ -1,4 +1,5 @@
 import CoreAudio
+import EverywhereProtocol
 import Foundation
 
 /// Watches for matching output devices that could play together, and combines them
@@ -9,7 +10,7 @@ public final class OutputCombiner: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "org.zen-labs.UnifyAudio.combiner")
     private let onChange: Handler
-    private var listeners: [PropertyListener] = []
+    private var listener: OutputListener?
     private var checkScheduled = false
 
     /// Displays connect one by one, and macOS then picks an output.
@@ -22,9 +23,7 @@ public final class OutputCombiner: @unchecked Sendable {
 
     public func start() {
         queue.async { [self] in
-            listeners = [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices].map {
-                PropertyListener(.system, .global($0), queue: queue) { [weak self] in self?.scheduleCheck() }
-            }
+            listener = OutputListener(queue: queue) { [weak self] _ in self?.scheduleCheck() }
             onChange(Self.currentSuggestion())
         }
     }
@@ -51,6 +50,8 @@ public final class OutputCombiner: @unchecked Sendable {
     }
 
     static func currentSuggestion() -> OutputSuggestion? {
+        // Everywhere plays on several outputs already.
+        guard AudioObject.defaultOutput?.uid != UAE_DEVICE_UID else { return nil }
         let devices = AudioObject.system.objects(kAudioHardwarePropertyDevices)
         var outputs: [OutputInfo] = []
         var seen: Set<AudioObjectID> = []

@@ -82,10 +82,13 @@ mkdir -p "$FEEDS/Casks"
 
 BUILD=(swift build -c release --arch arm64 --arch x86_64)
 "${BUILD[@]}" --product UnifyAudio
+Scripts/build-driver.sh --universal
 rm -rf "$STAGE" "$DMG"
 assemble_app "$("${BUILD[@]}" --show-bin-path)" "$APP"
-ARCHS=" $(lipo -archs "$APP/Contents/MacOS/UnifyAudio") "
-[[ "$ARCHS" == *" arm64 "* && "$ARCHS" == *" x86_64 "* ]] || fail "Expected a universal build, got:$ARCHS"
+for BINARY in MacOS/UnifyAudio "Resources/$DRIVER/Contents/MacOS/UnifyAudioEverywhere"; do
+    ARCHS=" $(lipo -archs "$APP/Contents/$BINARY") "
+    [[ "$ARCHS" == *" arm64 "* && "$ARCHS" == *" x86_64 "* ]] || fail "$BINARY isn't universal, got:$ARCHS"
+done
 sign_app "$APP" "$IDENTITY" "${SIGN_OPTIONS[@]}"
 
 ln -s /Applications "$STAGE/Applications"
@@ -137,7 +140,7 @@ cask "unifyaudio" do
 
   url "$REPO/releases/download/v#{version}/UnifyAudio-#{version}.dmg"
   name "UnifyAudio"
-  desc "Volume keys for aggregate and multi-output audio devices"
+  desc "Volume keys for multi-output devices, and sound on several AirPlay speakers"
   homepage "$REPO"
 
   livecheck do
@@ -152,11 +155,16 @@ cask "unifyaudio" do
 
   uninstall quit: "org.zen-labs.UnifyAudio"
 
-  zap trash: [
-    "~/Library/Caches/org.zen-labs.UnifyAudio",
-    "~/Library/HTTPStorages/org.zen-labs.UnifyAudio",
-    "~/Library/Preferences/org.zen-labs.UnifyAudio.plist",
-  ]
+  # Not under uninstall, which also runs for upgrades.
+  zap delete: [
+        "/Library/Application Support/UnifyAudio",
+        "/Library/Audio/Plug-Ins/HAL/UnifyAudioEverywhere.driver",
+      ],
+      trash:  [
+        "~/Library/Caches/org.zen-labs.UnifyAudio",
+        "~/Library/HTTPStorages/org.zen-labs.UnifyAudio",
+        "~/Library/Preferences/org.zen-labs.UnifyAudio.plist",
+      ]
 end
 RUBY
 

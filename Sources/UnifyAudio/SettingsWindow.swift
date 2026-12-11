@@ -5,23 +5,27 @@ import UnifyAudioCore
 /// Opened from the menu, or by opening the app again while it runs. The second way
 /// is the only one while the menu bar icon is hidden, so everything needed is here.
 @MainActor
-final class SettingsWindow {
+final class SettingsWindow: NSObject, NSWindowDelegate {
     private let model: SettingsModel
     private let onGrantPermission: () -> Void
+    private let onChooseSpeakers: () -> Void
     private var window: NSWindow?
 
-    init(model: SettingsModel, onGrantPermission: @escaping () -> Void) {
+    init(model: SettingsModel, onGrantPermission: @escaping () -> Void, onChooseSpeakers: @escaping () -> Void) {
         self.model = model
         self.onGrantPermission = onGrantPermission
+        self.onChooseSpeakers = onChooseSpeakers
     }
 
     func show() {
         if window == nil {
             let window = NSWindow(contentViewController: NSHostingController(
-                rootView: SettingsView(model: model, grantPermission: onGrantPermission)))
+                rootView: SettingsView(
+                    model: model, grantPermission: onGrantPermission, chooseSpeakers: onChooseSpeakers)))
             window.title = "UnifyAudio Settings"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.centerAtFittingSize()
             self.window = window
         }
@@ -29,6 +33,27 @@ final class SettingsWindow {
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
         window?.orderFrontRegardless()
+    }
+
+    /// Turning on Everywhere adds rows at the bottom. Keep them on the screen.
+    func windowDidResize(_ notification: Notification) {
+        guard let window, let bottom = window.screen?.visibleFrame.minY, window.frame.minY < bottom else { return }
+        window.setFrameOrigin(NSPoint(x: window.frame.minX, y: bottom))
+    }
+}
+
+/// Makes a form as tall as its content, up to the height of the screen. It scrolls
+/// beyond that.
+private struct FittingHeight: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        // Leaves room for the title bar.
+        let limit = MainActor.assumeIsolated { NSScreen.main?.visibleFrame.height ?? .infinity } - 40
+        return CGSize(width: ideal.width, height: min(ideal.height, limit))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
@@ -44,21 +69,32 @@ extension NSWindow {
 struct SettingsView: View {
     var model: SettingsModel
     var grantPermission: () -> Void
+    var chooseSpeakers: () -> Void
 
     // Passing the model's methods directly as setters crashes the Swift 6.3 compiler.
     var body: some View {
+        FittingHeight { form }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: 440)
+    }
+
+    private var form: some View {
         Form {
             Section {
-                Toggle(
-                    "Control volume keys",
-                    isOn: Binding(get: { model.enabled }, set: { model.setEnabled($0) }))
+                LabeledContent("Control volume keys") {
+                    Toggle(
+                        "Control volume keys",
+                        isOn: Binding(get: { model.enabled }, set: { model.setEnabled($0) }))
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                }
                 if model.enabled && !model.permissionGranted {
                     LabeledContent("UnifyAudio isn't allowed to use the keys yet") {
                         Button("Allow…", action: grantPermission)
                     }
                 }
                 Picker(
-                    "Volume key step",
+                    "Volume steps",
                     selection: Binding(get: { model.stepSize }, set: { model.setStepSize($0) })
                 ) {
                     ForEach(StepSize.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -82,6 +118,8 @@ struct SettingsView: View {
                     if model.outputFailed { OutputFailedText() }
                 }
             }
+
+            EverywhereSection(model: model, chooseSpeakers: chooseSpeakers)
 
             Section("Menu Bar") {
                 Toggle(isOn: Binding(get: { model.showMenuBarIcon }, set: { model.setShowMenuBarIcon($0) })) {
@@ -124,9 +162,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(width: 440)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private static let version =

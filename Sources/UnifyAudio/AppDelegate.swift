@@ -1,5 +1,6 @@
 import AppKit
 import UnifyAudioCore
+import UnifyAudioEverywhere
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -14,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var welcome: WelcomeWindow!
     private var settingsWindow: SettingsWindow!
     private var combiner: OutputCombiner!
+    private var everywhere: EverywhereController!
     private var isAsking = false
     private var permissionTimer: Timer?
 
@@ -27,19 +29,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             shouldHandle: { [controller] in controller!.isControlling },
             onPress: { [controller, settings] key in controller!.press(key, step: settings.stepSize) }
         )
-        model = SettingsModel(settings: settings, updater: updater)
+        everywhere = EverywhereController(store: settings)
+        everywhere.onNeedsSpeakers = { [weak self] in self?.menu.openSpeakers() }
+        model = SettingsModel(settings: settings, updater: updater, everywhere: everywhere)
         welcome = WelcomeWindow(settings: settings, model: model)
-        settingsWindow = SettingsWindow(model: model) { [weak self] in self?.welcome.show() }
+        settingsWindow = SettingsWindow(
+            model: model, onGrantPermission: { [weak self] in self?.welcome.show() },
+            onChooseSpeakers: { [weak self] in
+                // The menu only lists the speakers while Everywhere is the output.
+                self?.model.useEverywhere()
+                self?.menu.openSpeakers()
+            })
         menu = StatusMenu(
             model: model, controller: controller,
             onGrantPermission: { [weak self] in self?.welcome.show() },
-            onOpenSettings: { [weak self] in self?.settingsWindow.show() })
+            onOpenSettings: { [weak self] in self?.settingsWindow.show() },
+            makeSpeakerList: { [everywhere] in everywhere!.makeSpeakerList() })
         model.onChange = { [weak self] in
+            self?.menu.updateEverywhere()
             self?.menu.updateIcon()
             self?.updateKeyTap()
         }
         controller.start()
         updater.start()
+        if settings.everywhereEnabled { everywhere.start() }
 
         updateKeyTap()
         if !settings.welcomed || (settings.enabled && !Permission.isGranted) { welcome.show() }
@@ -60,6 +73,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer.tolerance = 0.5
         RunLoop.main.add(timer, forMode: .common)
         permissionTimer = timer
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if settings.everywhereEnabled { everywhere.restoreOutput() }
     }
 
     /// Opening the app again while it runs. This is the way back to the settings when

@@ -54,7 +54,7 @@ struct VolumeDevice {
 }
 
 /// An output device resolved to the sub-devices the app should control.
-struct OutputTarget {
+package struct OutputTarget {
     let object: AudioObject
     let uid: String
     let name: String
@@ -64,6 +64,17 @@ struct OutputTarget {
     let devices: [VolumeDevice]
 
     var isControllable: Bool { !devices.isEmpty }
+
+    /// Moves the volume of an output by an amount from -1 to 1: its own volume, or that
+    /// of every device inside it.
+    package static func changeVolume(ofDevice uid: String, by amount: Float) {
+        guard let object = AudioObject.device(uid: uid) else { return }
+        for device in VolumeDevice(object).map({ [$0] }) ?? OutputTarget(object).devices {
+            guard let level = device.level else { continue }
+            // Like the volume keys: louder also turns the sound back on.
+            device.apply(VolumeState(level: level + amount, muted: amount < 0 && device.muted))
+        }
+    }
 
     init(_ object: AudioObject) {
         self.object = object

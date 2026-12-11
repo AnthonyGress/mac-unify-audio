@@ -9,6 +9,7 @@ NAME="${UNIFYAUDIO_IDENTITY:-UnifyAudio Dev}"
 APP=build/UnifyAudio.app
 
 Scripts/make-cert.sh
+Scripts/build-driver.sh
 swift build -c release --product UnifyAudio
 assemble_app "$(swift build -c release --show-bin-path)" "$APP"
 # Keep a local build from replacing itself with the released app.

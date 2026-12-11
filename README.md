@@ -7,11 +7,12 @@ an aggregate or multi-output device, such as two Studio Displays combined in
 Audio MIDI Setup. It shows the real volume on screen in place of the blank
 system display.
 
-It sets the volume of each device inside the aggregate. It never captures audio or
-passes it through itself, so macOS does not show the purple audio-capture dot.
+It sets the volume of each device inside the aggregate. It never captures audio, so
+macOS does not show the purple audio-capture dot.
 
 If you have two or more matching displays or USB speakers, it can also set up the
-Multi-Output Device for you.
+Multi-Output Device for you. An experimental option plays all sound of the Mac on
+[several AirPlay speakers](#playing-on-airplay-speakers-experimental) at once.
 
 <img src="docs/volume-display.png" width="708" alt="The volume display in light and dark mode, showing Dual Studio Display Speakers at 65%">
 
@@ -47,6 +48,41 @@ already have a Multi-Output Device that isn't in use, Settings offers to switch 
 This works with wired devices whose volume macOS can set. Wireless speakers would play
 out of step, so combine those yourself in Audio MIDI Setup if you want to.
 
+### Playing on AirPlay speakers (experimental)
+
+macOS plays the sound of most apps on only one AirPlay speaker at a time. UnifyAudio
+can add a sound output named AirPlay Everywhere that plays on several, together with
+speakers that are connected to the Mac.
+
+1. In Settings, turn on "Play on several AirPlay speakers". This installs a sound
+   driver, which takes an administrator password and stops all sound for a moment.
+2. Open the UnifyAudio menu and turn on AirPlay Everywhere. The Mac's sound output
+   switches to it, and your AirPlay speakers appear below it. Select every speaker you
+   want, but not the Mac itself: that would turn the others off.
+3. To play on this Mac too, choose an output under "Also play through" in Settings, such
+   as a Multi-Output Device with both of your displays.
+
+To go back to the output you used before, turn off all the speakers, or the checkbox next
+to AirPlay Everywhere.
+
+Good to know:
+
+- Sound plays 2 seconds late on all speakers, because AirPlay speakers need time to
+  start and stay in sync. UnifyAudio tells apps about the delay, and browsers hold the
+  picture back to match. Apps that don't will show their picture too early.
+- macOS only lets you choose the speakers yourself, and forgets them when UnifyAudio
+  quits. If you turn on AirPlay Everywhere without any, the menu opens for choosing them.
+- AirPlay Everywhere only plays while UnifyAudio is running. When you quit UnifyAudio,
+  the Mac goes back to the output it used before.
+- The volume keys change the volume of everything at once. When you change the volume
+  of one AirPlay speaker, on the speaker, in the Home app or by asking its Siri, the
+  other speakers and the output of this Mac move by the same amount.
+- You can pause and resume what plays on the Mac from a HomePod, by asking Siri or
+  tapping it. When the sound comes back, up to a second of it can be missing.
+- The sound goes from the driver to UnifyAudio and on to your speakers. It isn't
+  captured or recorded, so there is no purple dot and no permission to give.
+- This uses a part of macOS that Apple doesn't document, so a macOS update may break it.
+
 ### Menu bar icon
 
 In Settings, choose between the UnifyAudio icon and the macOS sound icon, which also
@@ -61,7 +97,10 @@ Needs Swift 6.2 or later, from Xcode or the Xcode Command Line Tools.
 Scripts/build-app.sh --install
 ```
 
-This builds the app, signs it, copies it to `/Applications` and starts it.
+This also fetches [libASPL](https://github.com/gavv/libASPL), which the Everywhere
+driver is built on, if you cloned without submodules.
+
+The script builds the app, signs it, copies it to `/Applications` and starts it.
 Without `--install` it only builds `build/UnifyAudio.app`.
 
 The first build creates a self-signed certificate named "UnifyAudio Dev" in your
@@ -77,7 +116,7 @@ it should carry over when you rebuild.
 - When the output has its own volume control, the keys and the system display
   work as usual and UnifyAudio stays out of the way.
 - Each key press moves the volume by 1%, 2%, 5% (the default) or 8%. Choose under
-  Volume Key Step in the menu or in Settings.
+  Volume Steps in the menu or in Settings.
 - Option plus a volume key still opens Sound settings.
 - A display that is unplugged and reconnected gets the last level back.
 - The volume sound plays if "Play feedback when volume is changed" is on in Sound
@@ -138,7 +177,8 @@ redraw the app icon, edit and run `swift Scripts/make-icon.swift`.
 
 ## Uninstall
 
-Turn off Launch at Login in Settings and quit the app. If you used Homebrew, run
+In Settings, turn off "Play on several AirPlay speakers", which removes its driver,
+and Launch at Login. Then quit the app. If you used Homebrew, run
 `brew uninstall --zap --cask unifyaudio`. Otherwise:
 
 ```sh
@@ -150,6 +190,14 @@ security delete-identity -c "UnifyAudio Dev"
 
 The last command only applies if you built from source.
 
+If the app is already gone but AirPlay Everywhere is still among your sound outputs, remove
+its driver by hand. This stops all sound for a moment:
+
+```sh
+sudo rm -rf /Library/Audio/Plug-Ins/HAL/UnifyAudioEverywhere.driver "/Library/Application Support/UnifyAudio"
+sudo killall coreaudiod
+```
+
 A Multi-Output Device that UnifyAudio created stays. Remove it in Audio MIDI Setup.
 
 ## Contributing
@@ -160,4 +208,7 @@ described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-[AGPL-3.0](LICENSE)
+[AGPL-3.0](LICENSE). The AirPlay Everywhere output builds on
+[libASPL](https://github.com/gavv/libASPL),
+[Cacophony](https://github.com/atawfique21/cacophony) and
+[Airlift](https://github.com/jgarms/airlift), all under the MIT license.

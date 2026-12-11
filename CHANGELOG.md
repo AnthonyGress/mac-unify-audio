@@ -2,6 +2,19 @@
 
 Each section becomes the notes of that release on GitHub and in the update window. Keep every entry on one line, because GitHub shows line breaks in release notes.
 
+## Unreleased
+
+### Added
+
+- Experimental: play all sound of the Mac on several AirPlay speakers at once, together with speakers connected to the Mac. Turn it on in Settings, then turn on AirPlay Everywhere in the menu and choose the speakers below it. A volume change on one AirPlay speaker moves the others too, and Siri on a HomePod can pause and resume.
+
+### Changed
+
+- The menu shows an icon for every item.
+- Volume Key Step is now called Volume Steps.
+- Click the output's name in the menu to choose another output.
+- Control Volume Keys moved from the menu to Settings, and Mute is no longer in the menu. The mute key still works.
+
 ## 1.1 - 2026-12-08
 
 ### Added

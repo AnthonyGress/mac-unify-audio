@@ -45,11 +45,19 @@ swift test -Xswiftc -plugin-path \
 
 - `Sources/UnifyAudioCore`: finds the output devices and sets their volume.
 - `Sources/UnifyAudio`: the app, with the menu, volume keys and on-screen display.
+- `Sources/UnifyAudioEverywhere`: receives the sound of the Everywhere output, plays it
+  in sync, and installs the driver.
+- `Sources/AirPlayRouting`: the private macOS calls for groups of AirPlay speakers.
+- `Driver`: the Everywhere output itself, a Core Audio driver built on
+  `Vendor/libASPL` by `Scripts/build-driver.sh`. After changing it, raise
+  `CFBundleVersion` in `Driver/Info.plist`, or the app won't offer the update.
+- `Sources/EverywhereProtocol`: what the driver and the app say to each other. After
+  changing it, raise `UAE_PROTOCOL_VERSION` and the driver's version.
 
 Two rules:
 
 - **Never capture audio.** No audio taps, input streams or IO procs. They would
-  turn on the purple audio-capture dot.
+  turn on the purple audio-capture dot. `Scripts/check-no-capture.sh` checks this.
 - **Stay out of the way.** When macOS can control the output's volume itself, leave
   the keys alone.
 

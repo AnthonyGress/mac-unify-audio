@@ -29,6 +29,16 @@ updates. The parts that matter most for security are:
 - **Updates.** Released versions use [Sparkle](https://sparkle-project.org) to read
   `appcast.xml` from this repository and download new versions from GitHub
   Releases. Each update is signed with a key whose public half is in the app.
+- **The AirPlay Everywhere output.** Turning it on installs a Core Audio driver in
+  `/Library/Audio/Plug-Ins/HAL`, after asking for an administrator password. The
+  installer only accepts a driver signed with the same certificate as the app. The
+  driver sends the sound that macOS plays into it to UnifyAudio over UDP on
+  127.0.0.1. Because any process can use that interface, the driver first asks for
+  proof of a key. The installer creates the key and stores it where only root and
+  Core Audio can read it, and in the user's login keychain. Any way for another
+  process of the same or another user to receive the sound, or to have its own code
+  installed, is in scope. A process that runs as root can read the key, and that is
+  not in scope.
 - **Build and release.** `Scripts/make-cert.sh` adds a self-signed code-signing
   identity to the login keychain. The release workflow holds the Developer ID
   certificate and the update key, and publishes the DMG, the update feed and the

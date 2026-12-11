@@ -35,7 +35,7 @@ public final class VolumeController: @unchecked Sendable {
     private var target: OutputTarget?
     private var status = OutputStatus(
         mode: .unavailable, deviceName: "No Output Device", state: VolumeState(level: 0, muted: false))
-    private var systemListeners: [PropertyListener] = []
+    private var outputListener: OutputListener?
     private var targetListeners: [PropertyListener] = []
     /// Devices that were being controlled when they were unplugged. When one
     /// returns, its aggregate goes back to the last state in `lastStates`.
@@ -60,9 +60,7 @@ public final class VolumeController: @unchecked Sendable {
 
     public func start() {
         queue.async { [self] in
-            systemListeners = [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices].map {
-                PropertyListener(.system, .global($0), queue: queue) { [weak self] in self?.resolveTarget() }
-            }
+            outputListener = OutputListener(queue: queue) { [weak self] in self?.resolveTarget(force: $0) }
             resolveTarget(force: true)
         }
     }
@@ -79,14 +77,6 @@ public final class VolumeController: @unchecked Sendable {
         queue.async { [self] in
             guard status.isControlling else { return }
             write(VolumeState(level: level, muted: false))
-            onChange(status, false)
-        }
-    }
-
-    public func toggleMute() {
-        queue.async { [self] in
-            guard status.isControlling else { return }
-            write(status.state.applying(.mute, step: .standard))
             onChange(status, false)
         }
     }
