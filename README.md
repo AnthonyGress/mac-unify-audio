@@ -125,6 +125,16 @@ it should carry over when you rebuild.
 Quit other apps that take over the volume keys, such as FineTune. Lunar can stay
 open.
 
+### For other apps
+
+Apps can press the volume keys through UnifyAudio without the keys themselves, as ZenTV does for a
+remote it keeps from macOS. Send one request per press to the local message port
+`org.zen-labs.UnifyAudio.volume` (`CFMessagePortSendRequest`, any message ID). The request is JSON:
+`{"key": "up", "announce": false}`, with `key` one of `up`, `down` or `mute`. With `announce` true
+UnifyAudio shows the volume and plays its sound, as for a key; false leaves that to the sending app. The
+reply is the volume after the press, `{"level": 0.45, "muted": false}`, or `{}` when UnifyAudio is off or
+doesn't set the volume of this output, so the app can do something else. No permission is needed.
+
 ## Development
 
 ```sh

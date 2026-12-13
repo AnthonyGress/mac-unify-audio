@@ -10,7 +10,7 @@ public enum StepSize: Int, CaseIterable, Sendable {
     public var label: String { "\(rawValue)%" }
 }
 
-public enum VolumeKey: Sendable, Equatable {
+public enum VolumeKey: String, Codable, Sendable, Equatable {
     case up, down, mute
 }
 

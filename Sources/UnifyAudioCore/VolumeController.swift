@@ -73,6 +73,17 @@ public final class VolumeController: @unchecked Sendable {
         }
     }
 
+    /// A press from another app (``VolumeCommands``): what the key does, done now. Returns the state after it,
+    /// or nil when this output isn't controlled. `announce` reports it as a key press, so the app shows the level.
+    public func pressNow(_ key: VolumeKey, step: StepSize, announce: Bool) -> VolumeState? {
+        queue.sync { [self] in
+            guard status.isControlling else { return nil }
+            write(status.state.applying(key, step: step))
+            onChange(status, announce)
+            return status.state
+        }
+    }
+
     public func setLevel(_ level: Float) {
         queue.async { [self] in
             guard status.isControlling else { return }

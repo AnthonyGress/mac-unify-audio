@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let feedback = FeedbackSound()
     private var controller: VolumeController!
     private var keyTap: MediaKeyTap!
+    private var commands: CommandPort!
     private let updater = Updater()
     private var model: SettingsModel!
     private var menu: StatusMenu!
@@ -29,6 +30,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             shouldHandle: { [controller] in controller!.isControlling },
             onPress: { [controller, settings] key in controller!.press(key, step: settings.stepSize) }
         )
+        commands = CommandPort { [unowned self] request in
+            MainActor.assumeIsolated { answer(request) }
+        }
+        commands.start(name: VolumeCommands.portName)
         everywhere = EverywhereController(store: settings)
         everywhere.onNeedsSpeakers = { [weak self] in self?.menu.openSpeakers() }
         model = SettingsModel(settings: settings, updater: updater, everywhere: everywhere)
@@ -84,6 +89,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if settings.enabled && !Permission.isGranted { welcome.show() } else { settingsWindow.show() }
         return false
+    }
+
+    /// A volume press from another app, such as ZenTV for a remote macOS never sees: taken as a key press
+    /// is, while the app is on and sets this output's volume. It needs no permission, unlike the keys.
+    private func answer(_ request: Data) -> Data {
+        VolumeCommands.reply(to: request) { [controller, settings] key, announce in
+            settings.enabled ? controller!.pressNow(key, step: settings.stepSize, announce: announce) : nil
+        }
     }
 
     private func statusChanged(_ status: OutputStatus, fromKeyPress: Bool) {

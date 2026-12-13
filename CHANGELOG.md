@@ -7,6 +7,7 @@ Each section becomes the notes of that release on GitHub and in the update windo
 ### Added
 
 - Experimental: play all sound of the Mac on several AirPlay speakers at once, together with speakers connected to the Mac. Turn it on in Settings, then turn on AirPlay Everywhere in the menu and choose the speakers below it. A volume change on one AirPlay speaker moves the others too, and Siri on a HomePod can pause and resume.
+- Other apps can change the volume through UnifyAudio, as ZenTV does for its remote: see For other apps in the README.
 
 ### Changed
 
