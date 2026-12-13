@@ -103,11 +103,15 @@ driver is built on, if you cloned without submodules.
 The script builds the app, signs it, copies it to `/Applications` and starts it.
 Without `--install` it only builds `build/UnifyAudio.app`.
 
-The first build creates a self-signed certificate named "UnifyAudio Dev" in your
-login keychain. If macOS asks whether `codesign` may use it, choose Always Allow.
+The script signs with your Developer ID Application certificate if your keychain has
+one. Otherwise the first build creates a self-signed certificate named "UnifyAudio Dev"
+in your login keychain. If macOS asks whether `codesign` may use it, choose Always
+Allow. To sign with another identity, set `UNIFYAUDIO_IDENTITY` to its full name.
 
-Then turn on the permission as in step 2 above. It is tied to the certificate, so
-it should carry over when you rebuild.
+Then turn on the permission as in step 2 above. It is tied to the signing identity,
+so it carries over when you rebuild with the same one. If a build is signed
+differently, the script warns you, and you need to remove UnifyAudio from the list in
+System Settings and turn it on again.
 
 ## Behavior
 

@@ -5,10 +5,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source Scripts/bundle.sh
 
-NAME="${UNIFYAUDIO_IDENTITY:-UnifyAudio Dev}"
+# macOS ties the keyboard permission to the signing identity, so every build on this Mac must
+# use the same one. A Developer ID wins when there is one: the permission then also survives
+# a renewed certificate and carries over to released copies.
+DEVELOPER_ID="$(security find-identity -v -p codesigning |
+    awk -F'"' '/"Developer ID Application:/ { print $2; exit }' || true)"
+NAME="${UNIFYAUDIO_IDENTITY:-${DEVELOPER_ID:-UnifyAudio Dev}}"
 APP=build/UnifyAudio.app
+INSTALLED=/Applications/UnifyAudio.app
 
-Scripts/make-cert.sh
+UNIFYAUDIO_IDENTITY="$NAME" Scripts/make-cert.sh
 Scripts/build-driver.sh
 swift build -c release --product UnifyAudio
 assemble_app "$(swift build -c release --show-bin-path)" "$APP"
@@ -19,9 +25,14 @@ sign_app "$APP" "$NAME"
 echo "Built $APP"
 
 if [[ "${1:-}" == "--install" ]]; then
+    requirement() { codesign -d -r- "$1" 2>/dev/null | sed -n 's/^designated => //p'; }
+    if [[ -d "$INSTALLED" && "$(requirement "$INSTALLED")" != "$(requirement "$APP")" ]]; then
+        echo "warning: the installed app is signed differently, so macOS will ask for the keyboard" \
+            "permission again. In its settings, remove UnifyAudio with the minus button first." >&2
+    fi
     pkill -x UnifyAudio && sleep 1 || true
-    rm -rf /Applications/UnifyAudio.app
-    ditto "$APP" /Applications/UnifyAudio.app
-    open /Applications/UnifyAudio.app
-    echo "Installed and started /Applications/UnifyAudio.app"
+    rm -rf "$INSTALLED"
+    ditto "$APP" "$INSTALLED"
+    open "$INSTALLED"
+    echo "Installed and started $INSTALLED"
 fi
