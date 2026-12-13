@@ -2,14 +2,14 @@ import AudioToolbox
 import CoreAudio
 
 /// A real output device whose volume can be set.
-struct VolumeDevice {
-    let object: AudioObject
+package struct VolumeDevice {
+    package let object: AudioObject
     let uid: String
-    let volumeAddresses: [AudioObjectPropertyAddress]
-    let muteAddress: AudioObjectPropertyAddress?
+    package let volumeAddresses: [AudioObjectPropertyAddress]
+    package let muteAddress: AudioObjectPropertyAddress?
 
     /// Returns nil when the device has no settable output volume.
-    init?(_ object: AudioObject) {
+    package init?(_ object: AudioObject) {
         guard let uid = object.uid else { return nil }
         let volume = Self.volumeAddresses(of: object)
         guard !volume.isEmpty else { return nil }
@@ -32,15 +32,15 @@ struct VolumeDevice {
         return candidates.lazy.map { $0.filter(object.isSettable) }.first { !$0.isEmpty } ?? []
     }
 
-    var level: Float? {
+    package var level: Float? {
         volumeAddresses.compactMap { object.get($0, default: Float32(0)) }.max()
     }
 
-    var muted: Bool {
+    package var muted: Bool {
         muteAddress.flatMap { object.get($0, default: UInt32(0)) } == 1
     }
 
-    func apply(_ state: VolumeState) {
+    package func apply(_ state: VolumeState) {
         // The lowest hardware level may still be audible, so zero also mutes.
         let silent = state.muted || state.level == 0
         if let muteAddress {
@@ -51,10 +51,20 @@ struct VolumeDevice {
             for address in volumeAddresses { object.set(address, to: Float32(silent ? 0 : state.level)) }
         }
     }
+
+    /// The devices whose volume is this output's: the output itself, or else an
+    /// aggregate's sub-devices, its main device first.
+    package static func devices(of output: AudioObject) -> [VolumeDevice] {
+        if let device = VolumeDevice(output) { return [device] }
+        guard output.isAggregate else { return [] }
+        let mainUID = output.string(kAudioAggregateDevicePropertyMainSubDevice)
+        let all = output.objects(kAudioAggregateDevicePropertyActiveSubDeviceList).compactMap(VolumeDevice.init)
+        return all.filter { $0.uid == mainUID } + all.filter { $0.uid != mainUID }
+    }
 }
 
 /// An output device resolved to the sub-devices the app should control.
-package struct OutputTarget {
+struct OutputTarget {
     let object: AudioObject
     let uid: String
     let name: String
@@ -65,28 +75,11 @@ package struct OutputTarget {
 
     var isControllable: Bool { !devices.isEmpty }
 
-    /// Moves the volume of an output by an amount from -1 to 1: its own volume, or that
-    /// of every device inside it.
-    package static func changeVolume(ofDevice uid: String, by amount: Float) {
-        guard let object = AudioObject.device(uid: uid) else { return }
-        for device in VolumeDevice(object).map({ [$0] }) ?? OutputTarget(object).devices {
-            guard let level = device.level else { continue }
-            // Like the volume keys: louder also turns the sound back on.
-            device.apply(VolumeState(level: level + amount, muted: amount < 0 && device.muted))
-        }
-    }
-
     init(_ object: AudioObject) {
         self.object = object
         uid = object.uid ?? ""
         name = object.name ?? "Unknown Device"
         hasOwnVolume = !VolumeDevice.volumeAddresses(of: object).isEmpty
-        guard !hasOwnVolume, object.isAggregate else {
-            devices = []
-            return
-        }
-        let mainUID = object.string(kAudioAggregateDevicePropertyMainSubDevice)
-        let all = object.objects(kAudioAggregateDevicePropertyActiveSubDeviceList).compactMap(VolumeDevice.init)
-        devices = all.filter { $0.uid == mainUID } + all.filter { $0.uid != mainUID }
+        devices = hasOwnVolume ? [] : VolumeDevice.devices(of: object)
     }
 }

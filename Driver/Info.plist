@@ -20,7 +20,7 @@
 	</array>
 	<!-- Raise this with every change to the driver. The app then offers the update. -->
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>4</string>
 	<key>CFPlugInFactories</key>
 	<dict>
 		<key>3F6E2A0C-5D0B-4E0A-9E53-7C1B6A2D84F1</key>

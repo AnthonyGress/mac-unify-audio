@@ -259,7 +259,14 @@ public:
         link_.Start();
     }
 
-    // libASPL has already applied the volume and mute settings to the samples.
+    // The volume and mute controls only tell UnifyAudio the Mac's volume, which it sets on
+    // each speaker. Applied here as well, a change would be heard twice, and 2 s late.
+    void OnProcessMixedOutput(
+        const std::shared_ptr<aspl::Stream>&, Float64, Float64, Float32*, UInt32, UInt32) override
+    {
+    }
+
+    // The samples are as loud as apps played them.
     void OnWriteMixedOutput(const std::shared_ptr<aspl::Stream>&, Float64, Float64 sampleTime, const void* samples,
         UInt32 byteCount) override
     {

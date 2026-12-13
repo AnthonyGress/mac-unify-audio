@@ -17,6 +17,14 @@ NS_SWIFT_SENDABLE
 /// Posted by this object after its speakers change, on any thread.
 @property (class, readonly) NSNotificationName speakersDidChangeNotification;
 
+/// Posted by this object, on the main thread, when macOS still hasn't finished adding or
+/// removing a speaker after a few seconds. Changes that work take under a second.
+@property (class, readonly) NSNotificationName requestDidStallNotification;
+
+/// Whether macOS is adding or removing a speaker. Asking for another change meanwhile can
+/// make it drop the first.
+@property (readonly) BOOL isChanging NS_SWIFT_UI_ACTOR;
+
 /// Returns nil if this version of macOS doesn't support it. The group starts empty:
 /// macOS only lets people add speakers, in an AirPlaySpeakerList, and forgets them when
 /// the app quits.
@@ -42,12 +50,13 @@ NS_SWIFT_SENDABLE
 
 /// The list of AirPlay speakers that AVRoutePickerView shows in a popover, as a view that
 /// also works in a menu. It belongs to macOS and runs in another process, so the app can't
-/// see or change what is in it. Looks for speakers while it is in a window, and sets its
-/// own height.
+/// see or change what is in it. Looks for speakers while it is in a window, sets its own
+/// height, and starts over when a change of speakers stalls.
 NS_SWIFT_UI_ACTOR
 @interface AirPlaySpeakerList : NSView
 
-/// Clicking a speaker adds it to this group or removes it.
+/// Clicking a speaker adds it to this group or removes it. Clicks do nothing while the
+/// group is changing.
 - (instancetype)initWithGroup:(AirPlayGroup *)group;
 - (instancetype)initWithFrame:(NSRect)frame NS_UNAVAILABLE;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;

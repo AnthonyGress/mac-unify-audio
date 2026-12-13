@@ -6,7 +6,8 @@ Each section becomes the notes of that release on GitHub and in the update windo
 
 ### Added
 
-- Experimental: play all sound of the Mac on several AirPlay speakers at once, together with speakers connected to the Mac. Turn it on in Settings, then turn on AirPlay Everywhere in the menu and choose the speakers below it. A volume change on one AirPlay speaker moves the others too, and Siri on a HomePod can pause and resume.
+- Experimental: play all sound of the Mac on several AirPlay speakers at once, together with speakers connected to the Mac. Turn it on in Settings, then turn on AirPlay Everywhere in the menu and choose the speakers below it. Each speaker and the output of this Mac keep their own volume. The volume keys move them all together, and a volume change on one AirPlay speaker, by Siri, on the speaker or in the Home app, moves only that speaker. The output of this Mac has a slider in the menu. Siri on a HomePod can also pause and resume. In Settings, Sync volumes plays every output at the Mac's volume instead. The Mac's volume then drops to the quietest speaker when speakers first connect, and follows a volume change on one AirPlay speaker. If you installed an earlier test build, UnifyAudio asks once to update its driver.
+- With AirPlay Everywhere, an iPhone that shows the speakers shows what Spotify plays: the song, its cover and how far it is. The first time, macOS asks whether UnifyAudio may control Spotify.
 - Other apps can change the volume through UnifyAudio, as ZenTV does for its remote: see For other apps in the README.
 
 ### Changed

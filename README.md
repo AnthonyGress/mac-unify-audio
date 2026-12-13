@@ -74,11 +74,25 @@ Good to know:
   quits. If you turn on AirPlay Everywhere without any, the menu opens for choosing them.
 - AirPlay Everywhere only plays while UnifyAudio is running. When you quit UnifyAudio,
   the Mac goes back to the output it used before.
-- The volume keys change the volume of everything at once. When you change the volume
-  of one AirPlay speaker, on the speaker, in the Home app or by asking its Siri, the
-  other speakers and the output of this Mac move by the same amount.
+- Each AirPlay speaker and the output of this Mac keep their own level. A speaker keeps
+  the level it has when it connects. The output of this Mac has a slider in the menu. When
+  you change the volume of one AirPlay speaker, on the speaker, in the Home app or by
+  asking its Siri, only that speaker changes. The volume keys move them all together and
+  keep the differences, which shrink only at 0% and 100%. At 0% everything is off.
+- With Sync volumes on in Settings, the Mac's volume is the volume of every speaker. At
+  40%, each AirPlay speaker and the output of this Mac are at 40%, and they keep that
+  volume after you switch to another output. When speakers first connect, the Mac's volume
+  drops to the quietest of them, so nothing gets louder. Speakers that connect later are
+  set to the Mac's volume. This happens about 15 seconds after an AirPlay speaker
+  connects, and at once for the output of this Mac. When you change the volume of one
+  AirPlay speaker, the Mac's volume follows, and the other speakers with it.
 - You can pause and resume what plays on the Mac from a HomePod, by asking Siri or
   tapping it. When the sound comes back, up to a second of it can be missing.
+- An iPhone that shows the speakers shows what Spotify plays: the song, its cover and
+  how far it is. UnifyAudio asks Spotify for this, so the first time macOS asks whether
+  UnifyAudio may control Spotify. After you jump within a song, the iPhone catches up
+  within about 5 seconds. For other apps the iPhone shows "Mac audio". It has no volume control
+  for these speakers.
 - The sound goes from the driver to UnifyAudio and on to your speakers. It isn't
   captured or recorded, so there is no purple dot and no permission to give.
 - This uses a part of macOS that Apple doesn't document, so a macOS update may break it.

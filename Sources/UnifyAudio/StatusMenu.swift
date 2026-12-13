@@ -22,6 +22,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let outputMenu = NSMenu()
     private let keysLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let permissionItem = NSMenuItem(title: "", action: #selector(grantPermission), keyEquivalent: "")
+    private let localSliderItem = NSMenuItem()
+    private let localSlider = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let sliderItem = NSMenuItem()
     private let slider = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let topSeparator = NSMenuItem.separator()
@@ -88,9 +90,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         RunLoop.main.add(timer, forMode: .default)
     }
 
-    /// Puts the items that apply now in the menu. The output is there with its volume, unless
-    /// it is Everywhere, whose volume macOS handles. Waits while the menu is open: choosing a
-    /// speaker can change the output, and the list must not move away from under the pointer.
+    /// Puts the items that apply now in the menu. The output is there with its volume. For
+    /// Everywhere, whose volume macOS handles, the output of this Mac is there instead, if it
+    /// plays along. Waits while the menu is open: choosing a speaker can change the output,
+    /// and the list must not move away from under the pointer.
     ///
     /// Other items are left out instead of hidden. If an item above the list of speakers is
     /// hidden, macOS resizes the menu with the list but doesn't move the items, which cuts
@@ -107,6 +110,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             case .systemHandled: "\(status.deviceName): volume handled by macOS"
             case .unavailable: "\(status.deviceName): no volume control"
             }
+        } else if model.everywhere.isOutput, model.everywhere.localLevel != nil {
+            items.append(localSliderItem)
         }
         if keysFailed { items.append(keysLine) }
         if needsPermission { items.append(permissionItem) }
@@ -129,6 +134,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     func updateEverywhere() {
         let everywhere = model.everywhere
         let isOn = model.everywhereEnabled
+        if let level = everywhere.localLevel, let name = everywhere.localOutput?.name {
+            // Don't move the knob while it is being dragged.
+            if NSEvent.pressedMouseButtons & 1 == 0 { localSlider.floatValue = level }
+            localSliderItem.view?.toolTip = "Volume of \(name)"
+            localSlider.setAccessibilityLabel("Volume of \(name)")
+        }
         if isOn && speakersItem.view == nil { speakersItem.view = makeSpeakerList() }
         everywhereCheckbox.state = everywhere.isOutput ? .on : .off
         everywhereCheckbox.isEnabled = everywhere.isAvailable
@@ -204,6 +215,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         // Follows a wider menu. The checkbox doesn't, as those of the speakers can't.
         slider.autoresizingMask = .width
 
+        localSlider.target = self
+        localSlider.action = #selector(localSliderMoved)
+        localSlider.isContinuous = true
+        localSlider.trackFillColor = .tertiarySystemFill
+        localSliderItem.view = Self.row(icon: "desktopcomputer", control: localSlider, margin: 14)
+        localSlider.autoresizingMask = .width
+
         everywhereCheckbox.target = self
         everywhereCheckbox.action = #selector(toggleEverywhere)
         everywhereCheckbox.font = .menuFont(ofSize: 0)
@@ -245,6 +263,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func sliderMoved() { controller.setLevel(slider.floatValue) }
+    @objc private func localSliderMoved() {
+        model.setLocalLevel(localSlider.floatValue)
+        // Once let go, the knob shows where the output is. At a Mac volume of 0 that stays 0.
+        if NSEvent.pressedMouseButtons & 1 == 0, let level = model.everywhere.localLevel {
+            localSlider.floatValue = level
+        }
+    }
     @objc private func chooseOutput(_ sender: NSMenuItem) { (sender.representedObject as? SoundOutput)?.use() }
 
     @objc private func chooseStep(_ sender: NSMenuItem) {

@@ -21,6 +21,7 @@ final class SettingsModel {
     private(set) var everywhereEnabled = false
     private(set) var everywhere = EverywhereController.Status()
     private(set) var everywhereError: String?
+    private(set) var syncVolumes = false
     /// Whether the password prompt is open.
     private(set) var isChangingEverywhere = false
 
@@ -64,6 +65,7 @@ final class SettingsModel {
         launchAtLogin = settings.launchAtLogin
         autoUpdate = updater.checksAutomatically
         everywhereEnabled = settings.everywhereEnabled
+        syncVolumes = settings.everywhereVolumeMode == .synced
     }
 
     func setEnabled(_ on: Bool) { change { settings.enabled = on } }
@@ -87,6 +89,9 @@ final class SettingsModel {
     func useEverywhere() { if !everywhere.isOutput && everywhere.problem == nil { controller.use() } }
     func toggleEverywhere() { everywhere.isOutput ? controller.restoreOutput() : controller.use() }
     func setLocalOutput(_ uid: String?) { controller.setLocalOutput(uid) }
+    func setSyncVolumes(_ on: Bool) { change { controller.setSyncVolumes(on) } }
+    /// Runs for each step of a slider, and the status carries the change.
+    func setLocalLevel(_ level: Float) { controller.setLocalLevel(level) }
     func reinstallEverywhere() { changeEverywhere { [controller] in _ = try controller.install() } }
 
     /// Changes nothing if the user cancels the password prompt.

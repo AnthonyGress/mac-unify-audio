@@ -49,6 +49,25 @@ final class Settings: EverywhereStore {
         set { defaults.set(newValue, forKey: "everywhereLocalOutput") }
     }
 
+    /// Stored as whether to sync and the gap of the output of this Mac. Both are absent by default,
+    /// which is independent volumes.
+    var everywhereVolumeMode: VolumeMode {
+        get {
+            defaults.bool(forKey: "everywhereSyncVolumes")
+                ? .synced : .independent(localGap: defaults.float(forKey: "everywhereLocalGap"))
+        }
+        set {
+            switch newValue {
+            case .synced:
+                defaults.set(true, forKey: "everywhereSyncVolumes")
+                defaults.removeObject(forKey: "everywhereLocalGap")
+            case .independent(let gap):
+                defaults.set(false, forKey: "everywhereSyncVolumes")
+                defaults.set(gap, forKey: "everywhereLocalGap")
+            }
+        }
+    }
+
     /// Whether the user has already been asked about combining these devices.
     func wasOffered(_ suggestion: OutputSuggestion) -> Bool { offeredOutputs.contains(suggestion.key) }
 

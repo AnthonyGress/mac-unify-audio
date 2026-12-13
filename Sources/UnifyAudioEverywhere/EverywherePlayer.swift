@@ -43,6 +43,7 @@ final class EverywherePlayer: @unchecked Sendable {
     // On queue.
     private var connection: DriverConnection?
     private var route = Route()
+    private var localVolume: Float = 1
     private var timeline = Timeline()
     private var playback: Playback?
     private var pumpTimer: DispatchSourceTimer?
@@ -82,6 +83,14 @@ final class EverywherePlayer: @unchecked Sendable {
             guard route != self.route else { return }
             self.route = route
             if playback != nil { beginPlayback(at: Self.now) }
+        }
+    }
+
+    /// The volume of the output of this Mac, for one that has none of its own.
+    func setLocalVolume(_ volume: Float) {
+        queue.async { [self] in
+            localVolume = volume
+            playback?.setLocalVolume(volume)
         }
     }
 
@@ -126,7 +135,7 @@ final class EverywherePlayer: @unchecked Sendable {
         endPlayback()
         guard !route.isSilent else { return }
         timeline.restart(at: frame)
-        playback = Playback(route: route, group: group)
+        playback = Playback(route: route, group: group, localVolume: localVolume)
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.setEventHandler { [weak self] in self?.pump() }
         timer.schedule(deadline: .now(), repeating: Self.pumpInterval, leeway: .milliseconds(5))
@@ -191,6 +200,7 @@ private final class Playback {
 
     private let synchronizer = AVSampleBufferRenderSynchronizer()
     private var renderers: [AVSampleBufferAudioRenderer] = []
+    private var local: AVSampleBufferAudioRenderer?
     private let created = EverywherePlayer.now
     /// The host time at which the synchronizer's clock was at 0, once it runs.
     private var origin: Timeline.Frame?
@@ -198,7 +208,7 @@ private final class Playback {
     private var end: Timeline.Frame = 0
     private var nextCheck: Timeline.Frame
 
-    init(route: EverywherePlayer.Route, group: AirPlayGroup) {
+    init(route: EverywherePlayer.Route, group: AirPlayGroup, localVolume: Float) {
         nextCheck = created + Self.startTimeout
         if route.hasSpeakers {
             let renderer = AVSampleBufferAudioRenderer()
@@ -209,7 +219,9 @@ private final class Playback {
         if let uid = route.localUID {
             let renderer = AVSampleBufferAudioRenderer()
             renderer.audioOutputDeviceUniqueID = uid
+            renderer.volume = localVolume
             renderers.append(renderer)
+            local = renderer
         }
         renderers.forEach(synchronizer.addRenderer)
         enqueueSilence(until: Self.silence)
@@ -222,6 +234,8 @@ private final class Playback {
     }
 
     var isRunning: Bool { origin != nil }
+
+    func setLocalVolume(_ volume: Float) { local?.volume = volume }
 
     /// Returns nil until the speakers run, and then the first frame they can still play,
     /// which is `frame` unless they took very long.

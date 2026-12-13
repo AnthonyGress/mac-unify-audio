@@ -45,6 +45,12 @@ struct EverywhereSection: View {
                 } label: {
                     Text("Also play through")
                 }
+                Toggle(isOn: Binding(get: { model.syncVolumes }, set: { model.setSyncVolumes($0) })) {
+                    Text("Sync volumes")
+                    Text("Every AirPlay speaker and the output of this Mac play at the Mac\u{2019}s volume. When off, "
+                        + "each keeps its own level. The volume keys then move them all together, and a change on "
+                        + "one moves only that one.")
+                }
             }
             if let error = model.everywhereError {
                 Text(error).font(.caption).foregroundStyle(.red)
